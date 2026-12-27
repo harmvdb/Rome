@@ -3,11 +3,11 @@
 /* global L */
 import { h, km, meters, hours, num, toast, todayISO, hav } from '../util.js';
 import { state, save } from '../store.js';
-import { stage as getStage, totals, time, stageLine, KIND, isDone } from '../data.js';
+import { stage as getStage, totals, time, stageLine, KIND, isDone, chosen } from '../data.js';
 import { addLogs } from '../calibrate.js';
 import { SECTIONS, GARMIN_STEPS, REVIEW_SITES, TRAIL_QUERY } from '../content.js';
 import { makeMap, dot, stayMarker } from '../mapview.js';
-import { profile, statGrid, stageBadges, extLink, monthStrip } from '../components.js';
+import { alertBox, profile, statGrid, stageBadges, extLink, monthStrip } from '../components.js';
 import { shareGPX, downloadGPX } from '../gpx.js';
 import { stayBlock } from '../stays.js';
 import { transitLinks } from '../links.js';
@@ -69,16 +69,18 @@ export async function viewStage(root, id, rerender) {
   drawStars();
 
   root.append(
-    h('nav', { class: 'crumbs' }, h('a', { href: '#/' }, 'Route'), ' / ', h('a', { href: `#/sectie/${st.section.id}` }, st.section.name), ' / ', `Etappe ${n}`),
+    h('nav', { class: 'crumbs' }, h('a', { href: '#/' }, 'Route'), ' / ', h('a', { href: `#/sectie/${st.section.id}` }, st.section.name), ' / ', n ? `Etappe ${n}` : 'Losse etappe'),
     h('header', { class: 'page-head' },
-      h('p', { class: 'eyebrow' }, `Etappe ${n}${inActive ? ` van ${all.length}` : ''} · ${st.trail.join(' en ')}`),
+      h('p', { class: 'eyebrow' }, `${n ? `Etappe ${n} van ${all.length}` : 'Losse etappe'} · ${st.trail.join(' en ')}`),
       h('h1', null, st.from, h('span', { class: 'arrow' }, ' → '), st.to),
       h('p', { class: 'badges' }, stageBadges(st), done ? h('span', { class: 'badge ok' }, `gelopen${done !== true ? ' op ' + done : ''}`) : null),
-      inActive ? null : h('p', { class: 'warn-t' }, `Deze etappe hoort bij de variant "${st.variant.name}". Die is nu niet gekozen in je route.`)),
+      inActive ? null : h('p', { class: 'warn-t' }, chosen(st.section) === st.variant ? 'Deze etappe valt anders dan je huidige indeling. Dat klopt als hij bij een reis hoort met eigen dagafstanden.' : `Deze etappe hoort bij de variant "${st.variant.name}". Die is nu niet gekozen in je route.`)),
     statGrid([
       ['Afstand', km(st.km)], ['Stijgen', meters(st.up)], ['Dalen', meters(st.down)],
       ['Hoogste punt', meters(st.max)], ['Tijd met pauzes', hours(t.total), `${hours(t.walk)} lopen`],
     ]),
+    alertBox((info.alerts || []).filter((a) => a.v && a.v.includes(st.variant.id) && a.from < st.s1 && a.to > st.s0)),
+    st.stop.shut ? h('p', { class: 'warn-t' }, `In ${st.to} is het enige adres gesloten. Kies een ander eindpunt.`) : null,
     h('div', { class: 'cta wrap' },
       h('button', { class: 'btn primary', onclick: () => shareGPX(st, n) }, 'Stuur naar Garmin'),
       h('button', { class: 'btn', onclick: () => downloadGPX(st, n) }, 'Download GPX'),

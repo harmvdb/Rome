@@ -40,9 +40,13 @@ RENAME = {
     "Hark (bij Oberharmersbach)": "Harkhof (bij Oberharmersbach)",
     "Brendhäusle (bij Gütenbach)": "Brend (bij Gütenbach)",
     "Schöne Aussicht (bij Niederwasser)": "Schöne Aussicht (bij Hornberg)",
+    ("s2a", "Thallichtenberg"): "Burg Lichtenberg", ("s2c", "Thallichtenberg"): "Burg Lichtenberg",
     ("s3b", 2): "Dahn",
     ("s8a", "Montaione"): "Gambassi Terme",
 }
+
+# naam van een stopplaats op een vaste positie (meters vanaf start variant), waar de automatische naam de verkeerde plaats kiest
+STOP_NAMES = {v: [(56351, "Ramstein"), (59890, "Landstuhl"), (61003, "Landstuhl (Burg Nanstein)"), (63345, "Bann")] for v in ("s2a", "s2c")}
 
 # extra verplichte stopplaatsen per variant: ("Naam", (lat, lon))
 EXTRA_STOPS = {}

@@ -1,0 +1,180 @@
+{
+ "checked": "2026-12-27",
+ "prefer": {
+  "s1a": [
+   18107,
+   36468,
+   53119
+  ],
+  "s2c": [
+   52781,
+   83128
+  ]
+ },
+ "items": {
+  "n475581117": {
+   "closed": true,
+   "note": "Definitief gesloten sinds 31 oktober 2021."
+  },
+  "w176831026": {
+   "closed": true,
+   "note": "Domein vervallen, geen teken van een open hotel."
+  },
+  "n2640204003": {
+   "doubt": true,
+   "note": "Site onbereikbaar. Bel voordat je dit adres kiest."
+  },
+  "w832669505": {
+   "n": "Landhaus Zum Langenstein",
+   "web": "https://www.zumlangenstein.de/",
+   "tel": "+49 6500 287",
+   "mail": "zum.langenstein@t-online.de",
+   "note": "Prijs alleen op aanvraag. Het enige hotel in Riveris: als eerste vastleggen."
+  },
+  "w331994558": {
+   "web": "https://www.postkueche.de/",
+   "tel": "+49 6589 91710",
+   "mail": "info@postkueche.de",
+   "price": "Eenpersoonskamer € 74, tweepersoonskamer voor één persoon € 94 (vrijdag tot en met zondag), met ontbijt.",
+   "note": "Dinsdag Ruhetag. Zaterdag keuken van 17:30 tot 20:30."
+  },
+  "w205233282": {
+   "n": "Jugendherberge Hermeskeil",
+   "web": "https://www.diejugendherbergen.de/jugendherbergen/hermeskeil/",
+   "tel": "+49 6503 3097",
+   "mail": "hermeskeil@diejugendherbergen.de",
+   "price": "2027: eenpersoonskamer met halfpension € 73,60, met logies en ontbijt € 62,60.",
+   "note": "Vegetarisch menu. Avondeten van 18:00 tot 19:30, ontbijt vanaf 7:30."
+  },
+  "n4044713359": {
+   "n": "Forellenhof Trauntal",
+   "tel": "+49 6782 109888",
+   "price": "Eenpersoonskamer € 77, ontbijt € 11,50, lunchpakket € 8,50 (prijslijst 2023, de laatste op de site).",
+   "note": "Bagagevervoer op aanvraag."
+  },
+  "w495820830": {
+   "tel": "+49 6782 2000",
+   "note": "Appartementen. Reserve voor de Forellenhof."
+  },
+  "w1204364104": {
+   "web": "https://www.hoxel.eu/",
+   "tel": "+49 6533 959224",
+   "mail": "info@hoxel.eu",
+   "price": "Kamer € 85 plus € 15 toeslag voor één nacht, ontbijt € 10 per persoon.",
+   "note": "Nederlandse eigenaren. Vegetarisch ontbijt op verzoek. Reserveer ook het avondeten."
+  },
+  "w864746384": {
+   "web": "https://www.wildenburger-hof.de/",
+   "tel": "+49 6786 7033",
+   "mail": "info@wildenburger-hof.de",
+   "price": "Eenpersoonskamer € 65 tot € 75 met ontbijt.",
+   "note": "Open van 1 april tot en met 31 oktober."
+  },
+  "w579612427": {
+   "price": "Eenpersoonskamer vanaf € 109."
+  },
+  "n4365381381": {
+   "price": "Eenpersoonskamer € 65 met ontbijt.",
+   "note": "Betalen met pin of contant. Ruim 2 km van de route."
+  },
+  "w1219832060": {
+   "tel": "+49 6781 50900",
+   "mail": "info@parkhotel-idaroberstein.de",
+   "note": "Prijs op aanvraag. Restaurant in huis."
+  },
+  "w1498185586": {
+   "web": "https://www.hotel-bb.com/de/hotel/idar-oberstein",
+   "note": "Dagprijzen, online te boeken."
+  },
+  "w102205257": {
+   "tel": "+49 6381 2632",
+   "mail": "burg-lichtenberg@diejugendherbergen.de",
+   "web": "https://www.diejugendherbergen.de/jugendherbergen/thallichtenberg/",
+   "price": "2027: eenpersoonskamer met halfpension € 75,50, met logies en ontbijt € 64,30.",
+   "note": "Vegetarisch menu. Avondeten van 18:00 tot 19:30, ontbijt vanaf 7:30."
+  },
+  "n1106878811": {
+   "n": "Hotel Raisch",
+   "web": "https://www.hotelraisch.de/",
+   "tel": "+49 6371 59060",
+   "mail": "Hotel@Hotelraisch.de",
+   "price": "Op aanvraag. Boekingssites noemen € 49 tot € 89.",
+   "note": "Vraag naar ontbijt en keukentijden in het weekend."
+  },
+  "w286870994": {
+   "tel": "+49 6306 9922720",
+   "note": "Prijs op aanvraag. Inchecken vanaf 17:00."
+  },
+  "w249437993": {
+   "tel": "+49 6306 2882",
+   "note": "Gedeeld sanitair. Keuken van 11:00 tot 17:30. Prijs op aanvraag."
+  },
+  "w183323278": {
+   "price": "Eenpersoonskamer € 55,50 tot € 75,50, ontbijt € 18,50."
+  },
+  "w243394884": {
+   "n": "Hotel Am Hirschhorn",
+   "tel": "+49 6392 581",
+   "mail": "info@hotel-hirschhorn.de",
+   "price": "Eenpersoonskamer vanaf € 88 tot € 120 volgens hotelgidsen.",
+   "note": "Wellnesshotel met restaurant. Veel arrangementen gelden vanaf twee nachten: vraag naar één nacht."
+  },
+  "w228182599": {
+   "n": "Matz Brunnenhof",
+   "note": "Restaurant op maandag, donderdag en vrijdag vanaf 17:00, in het weekend vanaf 11:00."
+  },
+  "w366713112": {
+   "n": "Landgasthof Zum Ochsen",
+   "tel": "+49 6392 571",
+   "mail": "info@zum-ochsen-hauenstein.de",
+   "price": "Eenpersoonskamer € 82 tot € 117 met ontbijt."
+  },
+  "w353481102": {
+   "tel": "+49 6392 409596"
+  },
+  "w320596951": {
+   "mail": "kerth@gasthaus-waldesruh.de",
+   "price": "Eenpersoonskamer € 54 tot € 60, ontbijt € 9,50."
+  },
+  "w366932446": {
+   "tel": "+49 6392 4050"
+  },
+  "n563834206": {
+   "n": "Naturfreundehaus Lettenkaut Heltersberg",
+   "tel": "+49 6333 64698",
+   "note": "Maandag en dinsdag Ruhetag. 17 bedden, gedeeld sanitair."
+  },
+  "n2871295276": {
+   "price": "Eenpersoonskamer € 79 met ontbijt."
+  },
+  "w186301015": {
+   "price": "Eenpersoonskamer € 65, ontbijt € 15."
+  },
+  "w252037404": {
+   "price": "Eenpersoonskamer vanaf € 54, ontbijt € 12."
+  },
+  "w390283274": {
+   "note": "Hostel. Prijs alleen op aanvraag."
+  },
+  "w153200845": {
+   "n": "Edelsteinland-Jugendherberge Idar-Oberstein",
+   "web": "https://www.diejugendherbergen.de/jugendherbergen/idar-oberstein/",
+   "tel": "+49 6781 24366",
+   "mail": "idar-oberstein@diejugendherbergen.de",
+   "price": "Eenpersoonskamer met halfpension ongeveer € 76, met logies en ontbijt ongeveer € 65 (tarief 2026 plus verhoging).",
+   "note": "Vegetarisch menu. Avondeten van 18:00 tot 19:30."
+  },
+  "w204025825": {
+   "web": "https://burgschaenke-kl.de/",
+   "tel": "+49 631 351530",
+   "mail": "info@burgschaenke-kl.de",
+   "note": "Hotel met restaurant in Hohenecken, ruim 1 km van de route. Warme keuken van 12:00 tot 21:00, geen Ruhetag."
+  },
+  "w204025902": {
+   "web": "https://burgschaenke-kl.de/",
+   "tel": "+49 631 351530",
+   "mail": "info@burgschaenke-kl.de",
+   "note": "Hotel met restaurant in Hohenecken, ruim 1 km van de route. Warme keuken van 12:00 tot 21:00, geen Ruhetag."
+  }
+ }
+}

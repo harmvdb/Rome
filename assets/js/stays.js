@@ -1,7 +1,7 @@
 // Lijst met overnachtingsadressen bij een etappe-einde, met boekingslinks en beoordelingen.
 
-import { h, num, toast, hav } from './util.js';
-import { KIND, stageStay } from './data.js';
+import { h, num, toast, hav, fmtDate } from './util.js';
+import { KIND, stageStay, checkOf, checkDate, applyCheck } from './data.js';
 import { state } from './store.js';
 import * as links from './links.js';
 import { extLink, badge } from './components.js';
@@ -20,6 +20,14 @@ function fixUrl(u) {
   return /^https?:\/\//i.test(u) ? u : 'https://' + u;
 }
 
+// Regel met wat bij de laatste controle op de eigen site stond.
+export function checkLine(id) {
+  const c = checkOf(id);
+  if (!c || !(c.price || c.note)) return null;
+  return h('p', { class: c.closed || c.doubt ? 'warn-t' : 'checked' },
+    h('strong', null, `Gecontroleerd ${fmtDate(checkDate())}. `), [c.price, c.note].filter(Boolean).join(' '));
+}
+
 export function stayCard(p, place, ctx = {}) {
   const k = KIND[p.k] || { label: p.k, c: '#777' };
   const { cin, cout } = ctx;
@@ -34,6 +42,7 @@ export function stayCard(p, place, ctx = {}) {
         h('p', { class: 'meta' }, k.label,
           p.m !== undefined ? ` · ${num(p.m)} m van het eindpunt` : '', p.km !== undefined ? ` · na ${p.km} km` : '',
           p.ele ? ` · ${p.ele} m hoogte` : '', p.beds ? ` · ${p.beds} bedden` : '', p.op ? ` · ${p.op}` : ''))),
+    checkLine(p.id),
     p.k === 'wilderness_hut' ? h('p', { class: 'warn-t' }, 'Onbemand: geen beheerder, geen maaltijden. Controleer of de hut open is.') : null,
     p.k === 'alpine_hut' ? h('p', { class: 'meta' }, 'Reserveer rechtstreeks bij de hut. Halfpension is gebruikelijk.') : null,
     h('div', { class: 'actions' },
@@ -78,7 +87,7 @@ export async function stayBlock(st, ctx = {}) {
         const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon, t = e.tags;
         return { id: e.type[0] + e.id, k: t.tourism, n: t.name, lat, lon, m: Math.round(hav(st.b, [lat, lon])),
           web: t.website || t['contact:website'] || '', tel: t.phone || t['contact:phone'] || '', mail: t.email || t['contact:email'] || '', stars: t.stars || '', beds: t.beds || t.capacity || '' };
-      }).sort((a, b) => a.m - b.m);
+      }).map(applyCheck).filter((p) => !(checkOf(p.id) || {}).closed).sort((a, b) => a.m - b.m);
       const before = list.length;
       const ids = new Set(fresh.map((p) => p.id));
       list = fresh.concat(list.filter((p) => !ids.has(p.id) && p.m > 2500));

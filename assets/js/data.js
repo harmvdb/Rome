@@ -7,6 +7,17 @@ const variantIdx = new Map();
 const plans = new Map();
 const BEDK = new Set(['hotel', 'guest_house', 'hostel', 'motel', 'alpine_hut']);
 
+// Handmatig gecontroleerde adressen (data/checks.json): prijs, contact en of een adres gesloten is.
+let checks = { checked: '', items: {} };
+export const checkOf = (id) => checks.items[id] || null;
+export const checkDate = () => checks.checked;
+export function applyCheck(p) {
+  const c = checkOf(p.id);
+  if (c) for (const k of ['n', 'web', 'tel', 'mail']) if (c[k]) p[k] = c[k];
+  return p;
+}
+const isClosed = (p) => !!(checkOf(p.id) || {}).closed;
+
 async function getJSON(url) {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
@@ -24,7 +35,24 @@ export async function init() {
       all.push(getJSON(`data/plan/${v.id}.json`).then((p) => plans.set(v.id, p)));
     }
   }
+  all.push(getJSON('data/checks.json').then((c) => { checks = c; }).catch(() => {}));
   await Promise.all(all);
+  for (const plan of plans.values()) {
+    // stopplaatsen die bij de controle het beste bleken: zekere adressen en een goede dagverdeling
+    for (const s of (checks.prefer || {})[plan.id] || []) {
+      const x = plan.stops.find((y) => Math.abs(y.s - s) < 60);
+      if (x) x.pref = true;
+    }
+    const shut = new Set();
+    plan.pois.forEach((p, i) => { applyCheck(p); if (isClosed(p)) shut.add(i); });
+    if (!shut.size) continue;
+    for (const s of plan.stops) {
+      if (!s.p.some(([, i]) => shut.has(i))) continue;
+      s.p = s.p.filter(([, i]) => !shut.has(i));
+      // geen bed meer over: de indeling mijdt deze plek, maar een opgeslagen etappe blijft vindbaar
+      s.shut = !s.p.some(([, i]) => BEDK.has(plan.pois[i].k));
+    }
+  }
 }
 
 export const variant = (id) => variantIdx.get(id);
@@ -77,6 +105,8 @@ function stopCost(b) {
   if (b.pt === 'city' || b.pt === 'town') c -= 0.9;
   else if (b.pt === 'village') c -= 0.3;
   if (b.a) c -= 1.2;
+  if (b.shut) c += 60;
+  if (b.pref) c -= 6;
   return c;
 }
 
@@ -238,7 +268,7 @@ export async function stageLine(st) {
 export async function stageStay(st) {
   const plan = plans.get(st.variant.id);
   const end = st.stop.p.map(([m, i]) => ({ ...plan.pois[i], m })).sort((x, y) => x.m - y.m);
-  let along = plan.pois.filter((p) => BEDK.has(p.k) && p.d < 900 && p.s > st.s0 + 2500 && p.s < st.s1 - 2500)
+  let along = plan.pois.filter((p) => BEDK.has(p.k) && !isClosed(p) && p.d < 900 && p.s > st.s0 + 2500 && p.s < st.s1 - 2500)
     .map((p) => ({ ...p, km: Math.round((p.s - st.s0) / 100) / 10 })).sort((x, y) => x.km - y.km);
   if (along.length > 30) along = along.filter((_, i) => i % Math.ceil(along.length / 30) === 0);
   const sup = plan.supply.filter((x) => x.s >= st.s0 && x.s <= st.s1).map((x) => ({ ...x, km: Math.round((x.s - st.s0) / 100) / 10 }));

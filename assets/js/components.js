@@ -1,11 +1,19 @@
 // Gedeelde schermonderdelen: etapperijen, maandbalk, klimaatgrafiek, hoogteprofiel.
 
-import { h, km, meters, hours, num, MONTHS } from './util.js';
-import { time, isDone } from './data.js';
+import { h, km, meters, hours, num, MONTHS, fmtDate } from './util.js';
+import { time, isDone, checkDate } from './data.js';
 import { state } from './store.js';
 import { RATING } from './content.js';
 
 export function badge(text, cls) { return h('span', { class: 'badge ' + (cls || '') }, text); }
+
+// Actuele meldingen: afsluitingen, omleidingen en spoorwerk.
+export function alertBox(alerts) {
+  if (!alerts.length) return null;
+  return h('section', { class: 'alerts' },
+    h('h2', null, `Let op (gecontroleerd ${fmtDate(checkDate())})`),
+    h('ul', null, alerts.map((a) => h('li', null, h('strong', null, a.title + '. '), a.text, a.url ? [' ', extLink(a.label || 'Bron', a.url), '.'] : null))));
+}
 
 export function stageBadges(st) {
   const t = time(st);

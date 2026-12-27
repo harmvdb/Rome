@@ -10,6 +10,7 @@ P = {
     "lichtenberg": (49.5560, 7.3630),
     "johanniskreuz": (49.3370, 7.8260),
     "hauenstein": (49.1915, 7.8545),
+    "wilgartswiesen": (49.2075, 7.8730),
     "lauterbourg": (48.9750, 8.1780),
     "iffezheim": (48.8330, 8.1070),
     "badenbaden": (48.7628, 8.2408),
@@ -59,6 +60,8 @@ GR5_BELFORT = [16699053, 6760067]
 GR5_JURA = [20617654]
 GR53 = [2603124]
 PWP = [1650025]
+BLAUES_KREUZ = [157611]   # hoofdpad van de Pfälzerwald-Verein, blauw kruis
+BLAU_GELB = [326460]      # hoofdpad van de Pfälzerwald-Verein, blauw-gele streep
 VIAJACOBI = [11063227, 11062070]
 VF_CH = [124582]
 VF_IT = [2458709, 1471008, 2452848, 1471005, 334891, 12554842, 6201614]
@@ -80,7 +83,15 @@ SECTIONS = [
 VARIANTS = [
     {"id": "s1a", "section": "s1", "name": "Saar-Hunsrück-Steig", "recommended": True,
      "legs": [{"type": "trail", "rels": SHS, "from": "trier", "to": "idar", "trail": "Saar-Hunsrück-Steig"}], "pins": []},
-    {"id": "s2a", "section": "s2", "name": "Over Burg Lichtenberg en de Potzberg", "recommended": True,
+    {"id": "s2c", "section": "s2", "name": "Blauwe Kruis over de Luitpoldtoren", "recommended": True,
+     "legs": [
+         {"type": "brouter", "pts": ["idar", "baumholder", "lichtenberg"], "trail": "Verbinding Baumholder"},
+         {"type": "trail", "rels": FHK, "from": "lichtenberg", "to": "johanniskreuz", "trail": "Franken-Hessen-Kurpfalz-Weg"},
+         {"type": "trail", "rels": BLAUES_KREUZ, "from": "johanniskreuz", "to": "wilgartswiesen", "trail": "Blaues Kreuz (Pfälzerwald-Verein)"},
+         {"type": "trail", "rels": BLAU_GELB, "from": "wilgartswiesen", "to": "hauenstein", "trail": "Blau-Gelb (Pfälzerwald-Verein)"},
+     ],
+     "pins": []},
+    {"id": "s2a", "section": "s2", "name": "Over de Pfälzer Waldpfad en Merzalben", "recommended": False,
      "legs": [
          {"type": "brouter", "pts": ["idar", "baumholder", "lichtenberg"], "trail": "Verbinding Baumholder"},
          {"type": "trail", "rels": FHK, "from": "lichtenberg", "to": "johanniskreuz", "trail": "Franken-Hessen-Kurpfalz-Weg"},

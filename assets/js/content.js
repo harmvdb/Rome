@@ -5,7 +5,7 @@ export const RATING = ['Afraden', 'Kan, met beperkingen', 'Goed', 'Beste tijd'];
 
 export const SECTIONS = {
   s1: {
-    tag: 'Acht dagen over de Saar-Hunsrück-Steig: Ruwerdal, nationaal park en de Erbeskopf.',
+    tag: 'Zeven dagen over de Saar-Hunsrück-Steig: Ruwerdal, nationaal park en de Erbeskopf.',
     months: [0, 0, 1, 2, 3, 3, 2, 2, 3, 2, 1, 0],
     season: 'Loop dit deel tussen half april en eind oktober. Mei, juni en september geven de beste combinatie van lange dagen, open horeca en koel wandelweer.',
     seasonTips: [
@@ -16,21 +16,31 @@ export const SECTIONS = {
     practical: [
       'Markering: het blauw-groene logo van de Saar-Hunsrück-Steig. De markering is foutloos.',
       'Het pad maakt tussen Hermeskeil en Idar-Oberstein een grote lus naar het noorden door het nationaal park. Hemelsbreed is dat 30 km, het pad doet er 87 km over.',
-      'Overnachtingen liggen dun gezaaid. Riveris, Langweiler en Kempfeld hebben elk een of twee adressen.',
+      'Overnachtingen liggen dun gezaaid. Riveris, Hermeskeil, Börfink en Kempfeld hebben elk een of twee adressen. In Holzerath is het Berghotel sinds eind 2021 gesloten: daar staat geen bed meer.',
       'Bevoorrading: neem lunch mee. Tussen de dorpen ligt urenlang alleen bos.',
     ],
-    ov: 'Trier bereik je per trein via Keulen en Koblenz of via Luxemburg in 5 tot 6 uur. Idar-Oberstein ligt aan de Nahelijn tussen Saarbrücken en Mainz. Hermeskeil heeft een bus naar Trier.',
+    ov: 'Trier bereik je per trein via Keulen en Koblenz in ongeveer 5,5 uur, of via Luxemburg in ruim 7 uur. Idar-Oberstein ligt aan de Nahelijn tussen Saarbrücken en Mainz. Hermeskeil heeft een bus naar Trier.',
+    alerts: [
+      { v: ['s1a'], from: 118500, to: 121000, title: 'Omleiding bij de Wildenburg (Kempfeld)',
+        text: 'De uitkijktoren en het terrein eromheen zijn sinds 11 september 2026 afgesloten: de rots onder de toren is mogelijk niet stabiel. Voor de Saar-Hunsrück-Steig staat een omleiding met borden. De GPX volgt nog de oude lijn. Een einddatum is niet bekend.',
+        url: 'https://www.nlphh.de/blog/wildenburg-turm-und-umliegendes-areal-aktuell-gesperrt/', label: 'Melding van het nationaal park' },
+      { v: ['s1a'], from: 18300, to: 30000, title: 'Geen bed in Holzerath',
+        text: 'Het Berghotel in Holzerath is definitief gesloten. Slaap in Riveris of loop door naar Kell am See.' },
+      { title: 'Eifellijn dicht van half maart tot eind november 2027',
+        text: 'Tussen Gerolstein en Keulen rijden geen treinen. Reis naar Trier via Koblenz: vanuit Utrecht ongeveer even lang.',
+        url: 'https://www.deutschebahn.com/de/presse/presse-regional/pr-frankfurt-de/presseinformationen-regional/DB-InfraGO-passt-Planungen-fuer-Elektrifizierung-der-Eifelstrecke-an--14090770', label: 'Persbericht DB InfraGO' },
+    ],
     variants: {
       s1a: {
         tag: 'Van de Porta Nigra naar de edelsteenstad.',
         text: [
           'Je verlaat Trier over de Saar-Hunsrück-Steig. Het pad volgt het Ruwerdal langs de stuwdam van Riveris en klimt de Hochwald in naar Kell am See en Hermeskeil.',
           'Daarna doorkruis je het Nationalpark Hunsrück-Hochwald: beukenbos, veenmoerassen en kwartsietruggen. Bij de Erbeskopf (816 m) sta je op het hoogste punt van Rijnland-Palts.',
-          'Na de Wildenburg bij Kempfeld daal je in een lange dag af naar Idar-Oberstein, met de Felsenkirche in de rotswand en de edelsteenmijnen.',
+          'Na Kempfeld daal je in een lange dag af naar Idar-Oberstein, met de Felsenkirche in de rotswand en de edelsteenmijnen.',
         ],
         plus: ['Een van de best beoordeelde paden van Duitsland', 'Veel smalle bospaden, weinig asfalt', 'Trier en Idar-Oberstein hebben een station'],
         minus: ['Weinig overnachtingen aan het pad', 'Veel kleine klimmen die optellen', 'Dagen achter elkaar bos, weinig uitzicht'],
-        highlights: ['Porta Nigra in Trier', 'Riveristalsperre', 'Nationalpark Hunsrück-Hochwald', 'Erbeskopf', 'Wildenburg', 'Felsenkirche in Idar-Oberstein'],
+        highlights: ['Porta Nigra in Trier', 'Riveristalsperre', 'Nationalpark Hunsrück-Hochwald', 'Erbeskopf', 'Felsenkirche in Idar-Oberstein'],
         reviews: {
           points: [
             'Wandelaars roemen de afwisseling, het hoge aandeel smalle bospaden en de foutloze markering.',
@@ -55,15 +65,45 @@ export const SECTIONS = {
       'Oktober geeft herfstkleuren. De dagen worden kort.',
     ],
     practical: [
-      'Markering: van Burg Lichtenberg tot Johanniskreuz een rood kruis (Franken-Hessen-Kurpfalz-Weg van de Pfälzerwald-Verein). Daarna het groen-witte embleem van de Pfälzer Waldpfad.',
+      'Markering: van Burg Lichtenberg tot Johanniskreuz een rood kruis (Franken-Hessen-Kurpfalz-Weg). Daarna een blauw kruis tot Wilgartswiesen en een blauw-gele streep tot Hauenstein. Alle drie zijn hoofdpaden van de Pfälzerwald-Verein.',
       'Van Idar-Oberstein tot Burg Lichtenberg ligt geen doorgaand gemarkeerd pad. De lijn is berekend over lokale wandelpaden. Controleer die twee dagen vooraf op de kaart.',
       'Burg Lichtenberg heeft een jeugdherberg in de burcht met 106 bedden, ook tweepersoonskamers. Een goed alternatief voor Kusel.',
       'Het pad loopt bij Ramstein langs de Amerikaanse vliegbasis. Dat stuk is niet het mooiste.',
     ],
+    alerts: [
+      { v: ['s2a'], from: 90600, to: 156000, title: 'Heltersberg en Merzalben zijn krap',
+        text: 'Heltersberg heeft één adres, met Ruhetag op maandag en dinsdag. In Merzalben is er een hostel en verder alleen vakantiehuizen. Leg deze twee nachten als eerste vast of kies het Blauwe Kruis.' },
+      { title: 'Rotsen gesloten in het broedseizoen',
+        text: 'In het Pfälzerwald zijn van 1 februari tot 30 juni rotsen afgesloten voor broedende slechtvalken. De paden zelf blijven open.' },
+      { title: 'Keulen naar Frankfurt dicht van 15 mei tot en met 9 juli 2027',
+        text: 'De hogesnelheidslijn gaat dicht voor onderhoud. Treinen rijden om door het Rijndal en doen er ongeveer 75 minuten langer over. Rechtstreekse ICE-treinen tussen Frankfurt en Utrecht vervallen in die weken.',
+        url: 'https://bahnpedia.de/bahn-baustellen-2027/', label: 'Overzicht van spoorwerk in 2027' },
+    ],
     ov: 'Idar-Oberstein, Baumholder, Kusel en Steinwenden hebben een station. Kaiserslautern-Hohenecken ligt bij de Gelterswoog. Waldfischbach en Hauenstein liggen aan lijnen naar Kaiserslautern en Landau.',
     variants: {
+      s2c: {
+        tag: 'Vanaf Johanniskreuz recht door het hart van het Pfälzerwald. 41 km korter dan de lus over Merzalben.',
+        text: [
+          'Van Idar-Oberstein loop je langs Baumholder naar Burg Lichtenberg. De burcht is 425 meter lang en geldt als een van de grootste ruïnes van Duitsland. Je slaapt er in de jeugdherberg binnen de muren.',
+          'Bij de burcht begint de Franken-Hessen-Kurpfalz-Weg, gemarkeerd met een rood kruis. Het pad gaat over de Potzberg (562 m) met uitzichttoren en wildpark, door het Glandal en langs Ramstein en Landstuhl naar de bosrand. Bij de Gelterswoog, een bosmeer onder Kaiserslautern, begint het Pfälzerwald.',
+          'In Johanniskreuz pak je het Blauwe Kruis op, een van de oudste hoofdpaden van de Pfälzerwald-Verein. Het loopt door de kernzone van het biosfeerreservaat, langs de Hermersbergerhof en de Luitpoldtoren op 607 meter, en daalt af naar Wilgartswiesen. Een blauw-gele streep brengt je in 5 km naar Hauenstein.',
+        ],
+        plus: ['Vanaf Burg Lichtenberg volledig gemarkeerd', 'Oud bos en de Luitpoldtoren in plaats van dorpen aan de rand', 'Bed en restaurant op elk eindpunt', 'Stations in Wilgartswiesen en Hauenstein'],
+        minus: ['Een dag zonder doorgaand pad aan het begin', 'Ramstein en de vliegbasis', 'Je mist Burg Gräfenstein en de Heidelsburg', 'Tussen Johanniskreuz en Wilgartswiesen geen winkel'],
+        highlights: ['Burg Lichtenberg', 'Potzberg', 'Burg Nanstein bij Landstuhl', 'Gelterswoog', 'Johanniskreuz', 'Luitpoldtoren'],
+        reviews: {
+          points: [
+            'Over deze verenigingspaden zijn weinig reisverslagen te vinden. Het zijn rustige, goed onderhouden paden en geen bekende kwaliteitsroutes.',
+          ],
+          sources: [
+            { label: 'Wandelroutes in het Pfälzerwald, overzicht van de verenigingspaden', url: 'https://wiki.openstreetmap.org/wiki/Wanderwege_im_Pf%C3%A4lzerwald' },
+            { label: 'Het Blauwe Kruis op Waymarked Trails', url: 'https://hiking.waymarkedtrails.org/#route?id=157611' },
+            { label: 'Jeugdherberg Burg Lichtenberg', url: 'https://www.diejugendherbergen.de/jugendherbergen/thallichtenberg/' },
+          ],
+        },
+      },
       s2a: {
-        tag: 'Alles te voet over een gemarkeerd pad, langs de grootste burchtruïne van het land.',
+        tag: 'De oude lijn: na Johanniskreuz met een westelijke lus over Waldfischbach en Merzalben.',
         text: [
           'Van Idar-Oberstein loop je in twee dagen langs Baumholder naar Burg Lichtenberg. De burcht is 425 meter lang en geldt als een van de grootste ruïnes van Duitsland. Je loopt eronderdoor naar Kusel.',
           'Bij de burcht begint de Franken-Hessen-Kurpfalz-Weg, een langeafstandspad van de Pfälzerwald-Verein, gemarkeerd met een rood kruis. Het voert over de Potzberg (562 m), de koning van het Westrich, met uitzichttoren en wildpark. Daarna daal je af naar het Glandal en loop je langs Ramstein en Landstuhl naar de bosrand.',
@@ -255,7 +295,7 @@ export const REVIEW_SITES = [
 export const TRAIL_QUERY = {
   'Saar-Hunsrück-Steig': 'Saar-Hunsrück-Steig', 'Pfälzer Waldpfad': 'Pfälzer Waldpfad', 'GR 53': 'GR 53 Vosges du Nord',
   'GR 5': 'GR 5', 'Westweg': 'Westweg Schwarzwald', 'Franken-Hessen-Kurpfalz-Weg': 'Franken-Hessen-Kurpfalz-Weg Pfälzerwald',
-  'Chemin des Crêtes du Jura': 'Chemin des Crêtes du Jura',
+  'Chemin des Crêtes du Jura': 'Chemin des Crêtes du Jura', 'Blaues Kreuz (Pfälzerwald-Verein)': 'Blaues Kreuz Pfälzerwald Johanniskreuz Luitpoldturm',
 };
 
 export const GARMIN_STEPS = {

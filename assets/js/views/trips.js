@@ -6,7 +6,7 @@ import { stage as getStage, totals, time, KIND, stageStay, isDone } from '../dat
 import { RATING } from '../content.js';
 import { statGrid, stageBadges, extLink, monthStrip } from '../components.js';
 import { shareGPX, downloadGPX } from '../gpx.js';
-import { stayBlock } from '../stays.js';
+import { stayBlock, checkLine } from '../stays.js';
 import * as links from '../links.js';
 import { plan as planOV, MODE } from '../ov.js';
 import { monthsForStages, bestMonthsText } from '../plan.js';
@@ -144,7 +144,7 @@ export function viewTrips(root, rerender) {
   const all = t.all.map((a) => a.st);
   const def = t.next ? t.next.st.id : all[0].id;
   const startSel = h('select', { id: 'trip-start' }, t.all.map((a) => h('option', { value: a.st.id, selected: a.st.id === def }, `${a.n}. ${a.st.from} → ${a.st.to}${isDone(a.st) ? ' (gelopen)' : ''}`)));
-  const countSel = h('select', { id: 'trip-count' }, [5, 6, 7, 8, 9, 10].map((n) => h('option', { value: n, selected: n === (state.settings.perTrip || 8) }, `${n} etappes`)));
+  const countSel = h('select', { id: 'trip-count' }, [5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((n) => h('option', { value: n, selected: n === (state.settings.perTrip || 8) }, `${n} etappes`)));
   const preview = h('p', { class: 'muted small' });
   const upd = () => {
     const i = all.findIndex((s) => s.id === startSel.value);
@@ -178,6 +178,64 @@ export function viewTrips(root, rerender) {
           h('p', { class: 'figs' }, `${s.stages.length} etappes · ${km(s.stages.reduce((x, st) => x + st.km, 0))} · ${booked} van ${nights.length} nachten geboekt`),
           h('div', { class: 'progress thin' }, h('i', { style: { width: (nights.length ? booked / nights.length * 100 : 0) + '%' } })));
       }))));
+}
+
+// ---------- reis overzetten via een link ----------
+// De hele reis zit in de link zelf, achter het hekje. Dat deel gaat nooit naar een server.
+
+export function tripLink(trip) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ ...trip, id: undefined }));
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return `${location.origin}${location.pathname}#/import/${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+
+function readTrip(code) {
+  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  const t = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+  const str = (v, n = 400) => (typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, n) : '');
+  const status = (v) => (STATUS[v] ? v : 'open');
+  const stages = (Array.isArray(t.stages) ? t.stages : []).filter((id) => typeof id === 'string' && getStage(id));
+  if (!stages.length || !/^\d{4}-\d{2}-\d{2}$/.test(t.start)) throw new Error('onvolledige reis');
+  const nights = {};
+  for (const [k, n] of Object.entries(t.nights || {})) {
+    const p = n && n.poi;
+    nights[k] = { status: status(n.status), price: str(n.price, 12), note: str(n.note),
+      poi: p && p.n ? { id: str(p.id, 40), n: str(p.n, 120), k: str(p.k, 20), lat: Number(p.lat) || undefined, lon: Number(p.lon) || undefined,
+        web: /^(https?:\/\/|[\w.-]+\.\w)/i.test(str(p.web)) ? str(p.web) : '', tel: str(p.tel, 40), mail: str(p.mail, 80) } : null };
+  }
+  const leg = (x) => ({ status: status((x || {}).status), price: str((x || {}).price, 12), note: str((x || {}).note) });
+  const rest = {};
+  for (const k of Object.keys(t.rest || {})) if (stages.includes(k)) rest[k] = true;
+  return { id: uid(), name: str(t.name, 120) || 'Reis', start: t.start, stages, rest, eve: t.eve !== false, lastNight: t.lastNight !== false,
+    nights, travel: { out: leg((t.travel || {}).out), back: leg((t.travel || {}).back) }, note: str(t.note, 4000) };
+}
+
+export function viewImport(root, code) {
+  let trip;
+  try { trip = readTrip(code || ''); } catch (e) {
+    root.append(h('header', { class: 'page-head' }, h('h1', null, 'Reis overnemen')), h('p', { class: 'warn-t' }, 'Deze link bevat geen bruikbare reis. Kopieer de link nog eens in zijn geheel.'));
+    return;
+  }
+  const s = schedule(trip);
+  const nights = s.days.filter((d) => d.type === 'night');
+  // de sectievarianten waar deze etappes bij horen, zodat de routekaart en de etappelijst meelopen
+  const want = [...new Map(s.stages.map((st) => [st.section.id, st.variant])).entries()];
+  root.append(
+    h('header', { class: 'page-head' },
+      h('p', { class: 'eyebrow' }, `${fmtDate(s.first)} tot ${fmtDate(s.end)}`),
+      h('h1', null, trip.name),
+      h('p', { class: 'lead' }, `${s.stages.length} etappes, ${km(s.stages.reduce((x, st) => x + st.km, 0))}, ${nights.length} nachten. Zet deze reis bij je eigen reizen om hem te volgen en aan te passen.`)),
+    h('div', { class: 'cta' },
+      h('button', { class: 'btn primary', onclick: () => {
+        for (const [sec, v] of want) state.choice[sec] = v.id;
+        state.trips.push(trip); save(); toast('Reis toegevoegd'); location.replace(`#/reis/${trip.id}`);
+      } }, 'Zet in mijn reizen'),
+      h('a', { class: 'btn', href: '#/reizen' }, 'Niet overnemen')),
+    h('ul', { class: 'checklist' }, s.days.filter((d) => d.type === 'stage').map((d) => {
+      const n = trip.nights[d.st.id];
+      return h('li', null, h('strong', null, `${fmtDate(d.date, 'short')}: `), `${d.st.from} → ${d.st.to}, ${km(d.st.km)}`, n && n.poi ? `. Slapen: ${n.poi.n}` : '');
+    })));
 }
 
 function nightRow(trip, d, rerender) {
@@ -230,6 +288,7 @@ function nightRow(trip, d, rerender) {
             Object.entries(STATUS).map(([v, l]) => h('option', { value: v, selected: (rec.status || 'open') === v }, l))),
           h('input', { type: 'number', min: '0', step: '1', placeholder: '€', 'aria-label': 'Prijs in euro', value: rec.price, onchange: (e) => { rec.price = e.target.value; save(); rerender(); } }),
           h('button', { class: 'btn small', onclick: (e) => toggle(e.target) }, rec.poi ? 'Wijzig adres' : 'Kies een adres'))),
+      rec.poi ? checkLine(rec.poi.id) : null,
       h('input', { class: 'note-in', type: 'text', placeholder: 'Notitie: bevestigingsnummer, aankomsttijd, ontbijt…', value: rec.note || '', onchange: (e) => { rec.note = e.target.value; save(); } }),
       panel));
 }
@@ -289,11 +348,15 @@ export function viewTrip(root, id, rerender) {
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: trip.eve, onchange: (e) => { trip.eve = e.target.checked; save(); rerender(); } }), 'Dag eerder aanreizen en bij de start slapen'),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: trip.lastNight, onchange: (e) => { trip.lastNight = e.target.checked; save(); rerender(); } }), 'Na de laatste etappe overnachten, dag erna terugreizen')),
       h('div', { class: 'cta wrap' },
-        nextStage && trip.stages.length < 10 ? h('button', { class: 'btn', onclick: () => { trip.stages.push(nextStage.id); save(); rerender(); } }, `+ Etappe erbij: ${nextStage.to}`) : null,
+        nextStage && trip.stages.length < 14 ? h('button', { class: 'btn', onclick: () => { trip.stages.push(nextStage.id); save(); rerender(); } }, `+ Etappe erbij: ${nextStage.to}`) : null,
         trip.stages.length > 1 ? h('button', { class: 'btn', onclick: () => { const r = trip.stages.pop(); delete trip.rest[r]; save(); rerender(); } }, '− Laatste etappe eraf') : null,
-        h('button', { class: 'btn', onclick: async () => { for (const [i, st] of s.stages.entries()) { await downloadGPX(st, all.findIndex((x) => x.id === st.id) + 1); await new Promise((r) => setTimeout(r, 400)); } } }, 'Download alle GPX'),
+        h('button', { class: 'btn', onclick: async () => { for (const [i, st] of s.stages.entries()) { await downloadGPX(st, all.findIndex((x) => x.id === st.id) + 1 || i + 1); await new Promise((r) => setTimeout(r, 400)); } } }, 'Download alle GPX'),
         h('button', { class: 'btn', onclick: () => download(`reis-${trip.start}.ics`, icsFor(trip), 'text/calendar') }, 'Zet in agenda (.ics)'),
         h('button', { class: 'btn', onclick: () => window.print() }, 'Print reisplan'),
+        h('button', { class: 'btn', onclick: async () => {
+          const url = tripLink(trip);
+          try { await navigator.clipboard.writeText(url); toast('Link gekopieerd. Open hem op je andere apparaat.'); } catch (e) { prompt('Kopieer deze link:', url); }
+        } }, 'Kopieer naar ander apparaat'),
         h('button', { class: 'btn danger', onclick: () => { if (confirm('Deze reis verwijderen?')) { state.trips = state.trips.filter((t) => t.id !== trip.id); save(); location.hash = '#/reizen'; } } }, 'Verwijder reis'))),
     h('section', { class: 'checks' },
       h('h2', null, 'Controle'),
@@ -311,7 +374,7 @@ export function viewTrip(root, id, rerender) {
         if (d.type === 'night') return nightRow(trip, d, rerender);
         if (d.type === 'rest') return h('div', { class: 'day rest' }, h('div', { class: 'day-date' }, h('strong', null, fmtDate(d.date, 'short'))), h('div', { class: 'day-body' }, h('h3', null, `Rustdag in ${d.st.to}`),
           h('button', { class: 'btn small ghost no-print', onclick: () => { delete trip.rest[d.st.id]; delete trip.nights['rest:' + d.st.id]; save(); rerender(); } }, 'Rustdag verwijderen')));
-        const st = d.st, t = time(st), n = all.findIndex((x) => x.id === st.id) + 1;
+        const st = d.st, t = time(st), n = all.findIndex((x) => x.id === st.id) + 1 || d.i + 1;
         return h('div', { class: 'day walk' },
           h('div', { class: 'day-date' }, h('strong', null, fmtDate(d.date, 'short')), h('span', null, `dag ${d.i + 1}`)),
           h('div', { class: 'day-body' },

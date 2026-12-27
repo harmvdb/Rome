@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 import wmt
 from corridor import P, SECTIONS, VARIANTS, ANCHORS
-from names import PIN_NAMES, RENAME, EXTRA_STOPS, AVOID
+from names import PIN_NAMES, RENAME, STOP_NAMES, EXTRA_STOPS, AVOID
 from build_lines import elevation
 
 CACHE = wmt.CACHE
@@ -305,6 +305,7 @@ def export_plan(v, sec, line, nodes, items, stations):
                          and abs(p["lat"] - n["lat"]) < 0.05 and abs(p["lon"] - n["lon"]) < 0.07)
             if alt and alt[0][0] < 4000:
                 name = alt[0][1]
+        name = next((nm for s0, nm in STOP_NAMES.get(v["id"], []) if abs(s0 - n["s"]) < 300), name)
         seen.setdefault(name, n["s"])
         i1 = line.point_at(n["s"])
         end = (float(line.pts[i1][0]), float(line.pts[i1][1]))
@@ -504,7 +505,16 @@ def main():
             S["variants"].append(V)
             report.append(f"-- {v['id']} {v['name']}: {len(stages)} etappes, {line.L / 1000:.0f} km, +{line.cup[-1]:.0f} m")
         route["sections"].append(S)
-    if not only:
+    if only:
+        # alleen de gevraagde varianten vervangen, volgorde en keuze volgens corridor.py
+        old = json.load(open(os.path.join(OUT, "route.json")))
+        for S_old, S_new in zip(old["sections"], route["sections"]):
+            have = {x["id"]: x for x in S_old["variants"] + S_new["variants"]}
+            S_old["variants"] = [{**have[v["id"]], "name": v["name"], "recommended": v["recommended"]}
+                                 for v in VARIANTS if v["id"] in have]
+        old["generated"] = route["generated"]
+        route = old
+    if route["sections"]:
         json.dump(route, open(os.path.join(OUT, "route.json"), "w"), ensure_ascii=False, separators=(",", ":"))
     print("\n".join(report))
     print("== twijfelnamen")

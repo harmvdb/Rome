@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Stap 2: haal overnachtingsadressen en stations langs alle routelijnen op uit OpenStreetMap (Overpass).
+"""Stap 2, lichte variant: haal overnachtingen, stations, plaatsen, winkels en water op via Overpass.
+
+Alternatief voor extract_pois.py als `osmium` ontbreekt. Geef variant-id's mee om alleen die lijnen te doen.
 
 Werkt per kaartvak met cache, zodat een herstart verder gaat waar hij was.
 Uitvoer: <cache>/pois.json
@@ -14,10 +16,15 @@ SERVERS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 DLAT, DLON = 0.25, 0.35
 MARGIN_KM = 3.0
 STAY = "hotel|guest_house|hostel|motel|alpine_hut|wilderness_hut|camp_site|chalet|apartment"
+PLACE = "city|town|village|hamlet|locality|isolated_dwelling|suburb"
+SHOP = "supermarket|convenience|bakery|general"
 
 def cells():
     out = set()
+    only = set(sys.argv[1:])
     for f in sorted(glob.glob(os.path.join(CACHE, "line_*.json"))):
+        if only and os.path.basename(f)[5:-5] not in only:
+            continue
         d = json.load(open(f))
         for la, lo in d["pts"][::5]:
             mla = MARGIN_KM / 111.0
@@ -31,7 +38,8 @@ def query(cell):
     s, w = cell[0] * DLAT, cell[1] * DLON
     bbox = f"{s:.4f},{w:.4f},{s + DLAT:.4f},{w + DLON:.4f}"
     q = (f'[out:json][timeout:120];(nwr({bbox})[tourism~"^({STAY})$"];'
-         f'node({bbox})[railway~"^(station|halt)$"];);out center tags;')
+         f'node({bbox})[railway~"^(station|halt)$"];node({bbox})[place~"^({PLACE})$"];'
+         f'nwr({bbox})[shop~"^({SHOP})$"];node({bbox})[amenity=drinking_water];);out center tags;')
     return q
 
 def fetch(cell):
@@ -70,10 +78,22 @@ def main():
             lon = e.get("lon") or (e.get("center") or {}).get("lon")
             if lat is None:
                 continue
-            kind = t.get("tourism") or ("station" if t.get("railway") else None)
+            pid = f"{e['type'][0]}{e['id']}"
+            base = {"n": t.get("name") or t.get("name:en") or "", "lat": round(lat, 5), "lon": round(lon, 5)}
+            kind = t.get("tourism") if t.get("tourism") in STAY.split("|") else None
             if not kind:
+                if t.get("railway"):
+                    if t.get("station") in ("subway", "light_rail", "funicular") or t.get("tram") == "yes":
+                        continue
+                    pois[pid] = {"k": "station", **base}
+                elif t.get("place"):
+                    pois[pid] = {"k": "place", **base, "pt": t["place"], "pop": t.get("population") or ""}
+                elif t.get("shop"):
+                    pois[pid] = {"k": "shop", **base, "st": t["shop"]}
+                elif t.get("amenity") == "drinking_water":
+                    pois[pid] = {"k": "water", **base}
                 continue
-            pois[f"{e['type'][0]}{e['id']}"] = {
+            pois[pid] = {
                 "k": kind, "n": t.get("name") or t.get("name:en") or "", "lat": round(lat, 5), "lon": round(lon, 5),
                 "web": t.get("website") or t.get("contact:website") or t.get("url") or "",
                 "tel": t.get("phone") or t.get("contact:phone") or "",

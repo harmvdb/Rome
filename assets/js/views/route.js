@@ -7,7 +7,7 @@ import { route, chosen, totals, time, decode, section as getSection, isDone, day
 import { parseGarminCSV, parseGPX, addLogs, fit, predicted } from '../calibrate.js';
 import { SECTIONS, RATING, NEXT } from '../content.js';
 import { makeMap, COLORS } from '../mapview.js';
-import { stageRow, monthStrip, monthLegend, climateChart, statGrid, variantStats, badge, extLink } from '../components.js';
+import { alertBox, stageRow, monthStrip, monthLegend, climateChart, statGrid, variantStats, badge, extLink } from '../components.js';
 import { propose, bestMonthsText, monthsForStages } from '../plan.js';
 import { geocode } from '../ov.js';
 import { travelPanel } from './trips.js';
@@ -139,6 +139,7 @@ export async function viewSection(root, id, rerender) {
       h('p', { class: 'lead' }, info.tag || '')),
     variantPicker(sec, rerender),
     statGrid(variantStats(v)),
+    alertBox((info.alerts || []).filter((a) => !a.v || a.v.includes(v.id))),
     h('div', { class: 'two' },
       h('section', null,
         h('h2', null, v.name),

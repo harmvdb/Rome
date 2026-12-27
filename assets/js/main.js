@@ -4,7 +4,7 @@ import { h } from './util.js';
 import { init } from './data.js';
 import { viewRoute, viewSection, viewStages, viewWhen, viewSettings } from './views/route.js';
 import { viewStage } from './views/stage.js';
-import { viewTrips, viewTrip } from './views/trips.js';
+import { viewTrips, viewTrip, viewImport } from './views/trips.js';
 
 const app = document.getElementById('app');
 let token = 0;
@@ -24,6 +24,7 @@ async function render(keepScroll) {
     else if (name === 'etappes') { tab = 'etappes'; viewStages(root); }
     else if (name === 'etappe') { tab = 'etappes'; await viewStage(root, arg, rerender); }
     else if (name === 'reizen') { tab = 'reizen'; viewTrips(root, rerender); }
+    else if (name === 'import') { tab = 'reizen'; viewImport(root, arg); }
     else if (name === 'reis') { tab = 'reizen'; viewTrip(root, arg, rerender); }
     else if (name === 'wanneer') { tab = 'wanneer'; await viewWhen(root, rerender); }
     else if (name === 'instellingen') { tab = 'instellingen'; viewSettings(root, rerender); }
