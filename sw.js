@@ -1,6 +1,6 @@
 // Offline-ondersteuning: de app en de routedata blijven beschikbaar zonder verbinding.
 // Eigen bestanden: eerst het netwerk, bij geen verbinding de laatst opgeslagen versie. Kaarttegels en externe diensten lopen buiten de cache om.
-const CACHE = 'trier-rome-v2';
+const CACHE = 'trier-rome-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

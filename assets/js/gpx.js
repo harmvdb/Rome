@@ -13,8 +13,11 @@ export function fileName(st, n) {
 }
 
 export async function buildGPX(st, n) {
-  const { pts, ele } = await stageLine(st);
-  const name = x(stageTitle(st, n));
+  return gpxText(stageTitle(st, n), st, await stageLine(st));
+}
+
+export function gpxText(title, st, { pts, ele }) {
+  const name = x(title);
   const trk = pts.map((p, i) => `<trkpt lat="${p[0].toFixed(5)}" lon="${p[1].toFixed(5)}"><ele>${ele[i]}</ele></trkpt>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="Trier naar Rome planner" xmlns="http://www.topografix.com/GPX/1/1">
@@ -33,13 +36,15 @@ export async function downloadGPX(st, n) {
 
 // Delen via het deelmenu van de telefoon: kies daar Garmin Connect. Lukt dat niet, dan volgt een download.
 export async function shareGPX(st, n) {
-  const text = await buildGPX(st, n);
-  const name = fileName(st, n);
+  return shareText(await buildGPX(st, n), fileName(st, n), stageTitle(st, n));
+}
+
+export async function shareText(text, name, title) {
   for (const type of ['application/gpx+xml', 'application/octet-stream', 'text/xml']) {
     try {
       const file = new File([text], name, { type });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: stageTitle(st, n) });
+        await navigator.share({ files: [file], title });
         return 'shared';
       }
     } catch (e) {

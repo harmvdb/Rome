@@ -12,6 +12,7 @@ Planner voor een voettocht van Trier naar Rome over langeafstandspaden: de Saar-
 - **Garmin**: per etappe een GPX die je via het deelmenu naar Garmin Connect stuurt of downloadt.
 - **Wanneer**: seizoenskalender per sectie en een voorstel voor een meerjarenplan.
 - **Dagduur en tempo**: stel in hoeveel uur je per dag onderweg wilt zijn. De app deelt de route zelf in etappes in. Het tempo leid je af uit echte wandelingen via een Garmin-CSV, GPX-bestanden of de tijd die je bij een gelopen etappe invult.
+- **Training**: een privéplan met kalender, tochten, GPX, slaapplekken en reizen. Dit onderdeel opent alleen met een link waar de sleutel in zit.
 
 Alle keuzes en plannen staan in de browser (localStorage). Onder Instellingen maak je een reservekopie.
 
@@ -35,6 +36,7 @@ Open daarna `http://localhost:8000`. Elke statische host werkt: Vercel, Netlify,
 | `data/plan/` | Per variant: routelijn, hoogteprofiel, mogelijke stopplaatsen, overnachtingen, winkels en waterpunten |
 | `data/checks.json` | Handmatige controle van adressen: prijs, contact, gesloten, plus voorkeursstops per variant |
 | `data/climate.json` | Maandgemiddelden per sectie |
+| `data/training.enc` | Trainingsplan, versleuteld (AES-GCM) |
 | `scripts/` | Pijplijn die de data opbouwt |
 | `vendor/leaflet/` | Kaartbibliotheek |
 
@@ -50,6 +52,17 @@ De pijplijn gebruikt Python 3 met `numpy` en `osmium`, plus `osmium-tool`.
 5. `scripts/climate.py` haalt de klimaatgemiddelden op bij Open-Meteo.
 
 Zet `ROME_CACHE` op een map voor tussenbestanden.
+
+## Trainingsplan bijwerken
+
+De repository is openbaar. Het trainingsplan staat er daarom alleen versleuteld in. De sleutel zit in de deellink achter het hekje en gaat niet naar de server.
+
+```bash
+node scripts/training.mjs open <sleutel> > plan.json
+node scripts/training.mjs dicht plan.json <sleutel>
+```
+
+Zet `plan.json` en de sleutel nooit in de repository. Met `node scripts/training.mjs sleutel` maak je een nieuwe sleutel. Oude links werken dan niet meer voor de nieuwe versie.
 
 ## Bronnen en licenties
 
