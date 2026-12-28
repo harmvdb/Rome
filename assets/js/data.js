@@ -13,7 +13,7 @@ export const checkOf = (id) => checks.items[id] || null;
 export const checkDate = () => checks.checked;
 export function applyCheck(p) {
   const c = checkOf(p.id);
-  if (c) for (const k of ['n', 'web', 'tel', 'mail']) if (c[k]) p[k] = c[k];
+  if (c) for (const k of ['n', 'web', 'tel', 'mail']) if (c[k] !== undefined) p[k] = c[k];
   return p;
 }
 const isClosed = (p) => !!(checkOf(p.id) || {}).closed;

@@ -29,7 +29,7 @@
    "web": "https://www.zumlangenstein.de/",
    "tel": "+49 6500 287",
    "mail": "zum.langenstein@t-online.de",
-   "note": "Prijs alleen op aanvraag. Het enige hotel in Riveris: als eerste vastleggen."
+   "note": "Prijs alleen op aanvraag. Het enige hotel in Riveris: als eerste vastleggen. Restaurant op maandag dicht volgens Visit Mosel."
   },
   "w331994558": {
    "web": "https://www.postkueche.de/",
@@ -50,11 +50,12 @@
    "n": "Forellenhof Trauntal",
    "tel": "+49 6782 109888",
    "price": "Eenpersoonskamer € 77, ontbijt € 11,50, lunchpakket € 8,50 (prijslijst 2023, de laatste op de site).",
-   "note": "Bagagevervoer op aanvraag."
+   "note": "Restaurant van maart tot en met oktober alleen open van vrijdag tot en met zondag en op feestdagen. Vraag op andere dagen of je er slaapt en eet. Alleen contant. Bagagevervoer op aanvraag."
   },
   "w495820830": {
    "tel": "+49 6782 2000",
-   "note": "Appartementen. Reserve voor de Forellenhof."
+   "note": "Appartementen. Reserve voor de Forellenhof. Bel: de oude website stuurt door naar een onbetrouwbaar adres.",
+   "web": ""
   },
   "w1204364104": {
    "web": "https://www.hoxel.eu/",
@@ -175,6 +176,10 @@
    "tel": "+49 631 351530",
    "mail": "info@burgschaenke-kl.de",
    "note": "Hotel met restaurant in Hohenecken, ruim 1 km van de route. Warme keuken van 12:00 tot 21:00, geen Ruhetag."
+  },
+  "n768860858": {
+   "price": "Eenpersoonskamer vanaf € 91,50 met ontbijt.",
+   "note": "Restaurant dinsdag en woensdag dicht. Op dinsdag is ook de keuken van Hotel zur Post dicht."
   }
  }
 }
