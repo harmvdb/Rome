@@ -8,17 +8,20 @@ import { makeMap, dot, COLORS } from '../mapview.js';
 import { profile, statGrid, extLink } from '../components.js';
 import { gpxText, shareText } from '../gpx.js';
 import { gmapsPlace, bookingName } from '../links.js';
-import { openTraining, trainingKey, trainingLink, trainingLine, forgetTraining, readKey } from '../training.js';
+import { openTraining, trainingKey, trainingLink, trainingLine, forgetTraining, readKey, getChanges, setChanges, changesFromLink } from '../training.js';
+import { resolve, assess, weekTotals, hasChanges, WHY, LEVEL } from '../training-plan.js';
+import { viewChange } from './training-change.js';
 import { garminHelp } from './stage.js';
 
-const sum = (list) => list.reduce((s, x) => s + (Number(x) || 0), 0);
+export const sum = (list) => list.reduce((s, x) => s + (Number(x) || 0), 0);
 const dayNo = (iso) => parseISO(iso).getDate();
 const mon = (iso) => parseISO(iso).getMonth();
 const time = (st) => timeOf(st.km, st.up, st.down);
+const editHref = (it) => `#/training/wijzig/${it.id}`;
 const label = (st) => st.name || `${st.from} → ${st.to}`;
 const stageHref = (st) => `#/training/${st.id}`;
 
-function period(a, b) {
+export function period(a, b) {
   if (a === b) return fmtDate(a, 'day');
   return mon(a) === mon(b) ? `${dayNo(a)} t/m ${dayNo(b)} ${MONTHS_LONG[mon(b)]}` : `${dayNo(a)} ${MONTHS[mon(a)]} t/m ${dayNo(b)} ${MONTHS[mon(b)]}`;
 }
@@ -26,9 +29,9 @@ function period(a, b) {
 function keyForm(root, wrong) {
   const input = h('input', { type: 'text', placeholder: 'Plak hier de link', 'aria-label': 'Link of code', autocomplete: 'off' });
   const go = () => {
-    const key = readKey(input.value);
+    const key = readKey(input.value), code = (input.value.trim().match(/\/sleutel\/[\w-]{22}\/([\w-]+)$/) || [])[1];
     if (!key) { toast('Dit is geen volledige link of code'); return; }
-    location.hash = `#/training/sleutel/${key}`;
+    location.hash = `#/training/sleutel/${key}${code ? `/${code}` : ''}`;
   };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
   root.append(
@@ -38,7 +41,7 @@ function keyForm(root, wrong) {
     h('div', { class: 'inline-form' }, input, h('button', { class: 'btn primary', onclick: go }, 'Open')));
 }
 
-async function shareLink(title) {
+export async function shareLink(title) {
   const url = trainingLink();
   if (navigator.share) {
     try { await navigator.share({ title, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -48,19 +51,21 @@ async function shareLink(title) {
 
 // ---------- kalender ----------
 
-function calendarData(plan) {
-  const byDay = {}, stageOn = Object.fromEntries(plan.stages.map((s) => [s.date, s]));
-  for (const [start, days, kind, title] of plan.cal) {
-    days.forEach((v, i) => { byDay[addDays(start, i)] = { v, kind, title, first: !i, last: i === days.length - 1 }; });
+function calendarData(plan, live) {
+  const byDay = {}, stageOn = Object.fromEntries(live.stages.map((s) => [s.date, s])), blocks = getChanges().blocks;
+  for (const it of live.active) {
+    it.days.forEach((v, i) => { byDay[addDays(it.start, i)] = { v, it, first: !i, last: i === it.days.length - 1 }; });
   }
   const holiday = (iso) => plan.hol.find((x) => iso >= x[0] && iso <= x[1]);
-  const [w0, n] = plan.weeks;
-  const weeks = Array.from({ length: n }, (_, i) => {
-    const from = addDays(w0, i * 7), days = Array.from({ length: 7 }, (_, j) => addDays(from, j));
-    const walks = days.map((d) => Number((byDay[d] || {}).v) || 0);
-    return { from, to: days[6], km: sum(walks) + (walks.filter(Boolean).length < 4 ? plan.mid : 0), hol: days.filter(holiday).length >= 4 };
-  });
-  return { byDay, stageOn, holiday, weeks };
+  const weeks = weekTotals(plan, live.active);
+  for (const w of weeks) w.hol = Array.from({ length: 7 }, (_, j) => addDays(w.from, j)).filter(holiday).length >= 4;
+  return { byDay, stageOn, holiday, weeks, blocked: (iso) => blocks.find((b) => iso >= b.from && iso <= b.to) };
+}
+
+// Oordeel per doel, met de cijfers erachter.
+export function goalCards(a) {
+  return h('div', { class: 'tg-goals' }, a.goals.map((g) => h('div', { class: `card tg ${g.off ? 'off' : g.level}` },
+    h('strong', null, g.item.title), h('span', { class: `tg-l ${g.off ? 'off' : g.level}` }, g.off ? 'vervalt' : LEVEL[g.level]), h('p', null, g.off ? 'Je hebt dit geschrapt.' : g.why))));
 }
 
 function weekChart(weeks) {
@@ -69,23 +74,21 @@ function weekChart(weeks) {
     h('b', null, String(w.km)), h('i', { style: `--v:${(w.km / top).toFixed(3)}` }), h('span', null, `${dayNo(w.from)} ${MONTHS[mon(w.from)]}`))));
 }
 
-function monthBlock(plan, data, month) {
+function monthBlock(plan, live, data, month) {
   const cells = [];
   for (let d = `${month}-01`; d.startsWith(month); d = addDays(d, 1)) {
-    const x = data.byDay[d], hol = data.holiday(d), st = data.stageOn[d];
-    const mark = x ? h(st ? 'a' : 'b', { class: `mk k-${x.kind}${x.first ? ' s' : ''}${x.last ? ' e' : ''}`, href: st ? stageHref(st) : null,
-      title: st ? label(st) : x.title }, String(x.v)) : null;
-    cells.push(h('div', { class: `cell${hol ? ` h${hol[2]}` : ''}${plan.feast.includes(d) ? ' feast' : ''}`,
+    const x = data.byDay[d], hol = data.holiday(d), st = data.stageOn[d], out = data.blocked(d);
+    const mark = x ? h('a', { class: `mk k-${x.it.kind}${x.first ? ' s' : ''}${x.last ? ' e' : ''}${x.it.hit || x.it.soft ? ' open' : ''}`, href: st ? stageHref(st) : editHref(x.it),
+      title: st ? label(st) : x.it.title }, String(x.v)) : null;
+    cells.push(h('div', { class: `cell${hol ? ` h${hol[2]}` : ''}${plan.feast.includes(d) ? ' feast' : ''}${out ? ' out' : ''}`, title: out ? WHY[out.why] : null,
       style: cells.length ? null : { gridColumnStart: String((parseISO(d).getDay() + 6) % 7 + 1) } }, h('span', null, String(dayNo(d))), mark));
   }
   const rows = [
-    ...plan.cal.filter((e) => e[0].startsWith(month)).map(([start, days, kind, title, sub, tour]) => {
-      const t = tour && plan.tours.find((o) => o.id === tour), total = sum(days);
-      const end = addDays(start, days.length - 1);
-      return [start, h('li', null, h('time', null, days.length > 1 ? `${dayNo(start)} t/m ${dayNo(end)}` : fmtDate(start, 'short').replace(/\s\S+$/, '')),
-        h('div', null, h('strong', { class: `k-${kind}` }, t ? h('a', { href: stageHref(t.stages[0]) }, title) : title), h('small', null, sub)),
-        h('b', null, total ? `${total} km` : ''))];
-    }),
+    ...live.items.filter((it) => it.start.startsWith(month)).map((it) => [it.start, h('li', { class: it.off ? 'gone' : '' },
+      h('time', null, it.days.length > 1 ? `${dayNo(it.start)} t/m ${dayNo(it.end)}` : fmtDate(it.start, 'short').replace(/\s\S+$/, '')),
+      h('div', null, h('strong', { class: `k-${it.kind}` }, h('a', { href: it.stages && !it.off ? stageHref(it.stages[0]) : editHref(it) }, it.title)),
+        h('small', null, it.off ? 'Vervalt' : it.hit || it.soft ? 'Heeft een oplossing nodig' : it.moved ? `Verplaatst van ${dayNo(it.def.start)} ${MONTHS[mon(it.def.start)]}` : it.sub)),
+      h('b', null, !it.off && it.km ? `${it.km} km` : ''))]),
     ...plan.hol.filter((x) => x[0].startsWith(month)).map((x) => [x[0], h('li', { class: 'hol' },
       h('time', null, `${dayNo(x[0])} t/m ${dayNo(x[1])}${mon(x[0]) === mon(x[1]) ? '' : ` ${MONTHS[mon(x[1])]}`}`), h('div', null, h('mark', null, x[3])))]),
   ].sort((a, b) => (a[0] < b[0] ? -1 : 1));
@@ -99,23 +102,27 @@ function monthBlock(plan, data, month) {
 
 const stayNames = (st) => (st.stay || []).map((s) => s.n).join(' of ');
 
-function tourCard(t, i) {
-  const last = t.stages[t.stages.length - 1];
+function tourCard(it, i) {
+  const t = it.tourRef, moved = it.moved && t.id;
   return h('article', { class: 'card tour', id: `tocht-${t.id}` },
     h('header', { class: 'row-head' },
-      h('div', null, h('p', { class: 'eyebrow' }, period(t.stages[0].date, last.date)),
-        h('h3', null, h('span', { class: 'secn', style: { background: COLORS[i % COLORS.length] } }, String(i + 1)), ' ', t.name)),
-      h('p', { class: 'figs' }, `${km(sum(t.stages.map((s) => s.km)))} · ↑ ${num(sum(t.stages.map((s) => s.up)))} m`)),
+      h('div', null, h('p', { class: 'eyebrow' }, period(it.stages[0].date, it.stages[it.stages.length - 1].date)),
+        h('h3', null, h('span', { class: 'secn', style: { background: COLORS[i % COLORS.length] } }, String(i + 1)), ' ', it.title)),
+      h('p', { class: 'figs' }, `${km(sum(it.stages.map((s) => s.walked)))} · ↑ ${num(sum(it.stages.map((s) => s.up)))} m`)),
+    it.hit || it.soft ? h('p', { class: 'warn-t' }, `Valt in of vlak na: ${WHY[(it.hit || it.soft).why].toLowerCase()}. `, h('a', { href: editHref(it) }, 'Kies een oplossing')) : null,
+    moved ? h('p', { class: 'warn-t' }, 'Verplaatst. Controleer de reistijden en vraag de slaapplekken aan voor de nieuwe data.') : null,
+    it.variant.note ? h('p', { class: 'checked' }, it.variant.note) : null,
     h('p', null, t.lead),
-    h('div', { class: 'stage-list' }, t.stages.map((s) => h('a', { class: 'stage-row', href: stageHref(s) },
+    h('div', { class: 'stage-list' }, it.stages.map((s) => h('a', { class: 'stage-row', href: stageHref(s) },
       h('span', { class: 'n' }, String(s.n)),
       h('span', { class: 'name' }, h('strong', null, label(s)),
         h('span', { class: 'sub' }, `${fmtDate(s.date, 'short')} · ${s.trail}${s.stay ? ` · slapen: ${stayNames(s)}` : ''}`)),
-      h('span', { class: 'fig' }, km(s.km)),
+      h('span', { class: 'fig' }, km(s.walked)),
       h('span', { class: 'fig updown' }, `↑ ${num(s.up)}  ↓ ${num(s.down)}`),
       h('span', { class: 'fig time' }, hours(time(s).total))))),
     (t.notes || []).map((x) => h('p', { class: 'checked' }, x)),
-    h('p', { class: 'more' }, h('button', { class: 'btn small', onclick: () => tourGPX(t) }, t.stages.length > 1 ? `Download ${t.stages.length} GPX-bestanden` : 'Download GPX')));
+    h('p', { class: 'actions' }, h('button', { class: 'btn small', onclick: () => tourGPX(it) }, it.stages.length > 1 ? `Download ${it.stages.length} GPX-bestanden` : 'Download GPX'),
+      h('a', { class: 'btn small', href: editHref(it) }, 'Wijzig')));
 }
 
 const gpxName = (st) => `training-${st.date}-${slug(st.name || `${st.from}-${st.to}`)}.gpx`;
@@ -130,22 +137,24 @@ async function tourGPX(t) {
   toast(t.stages.length > 1 ? `${t.stages.length} GPX-bestanden gedownload` : 'GPX gedownload');
 }
 
-function overviewMap(el, plan) {
+function overviewMap(el, live) {
   const map = makeMap(el);
   const all = L.featureGroup().addTo(map);
-  plan.stages.forEach((s) => {
-    const c = COLORS[plan.tours.indexOf(s.tour) % COLORS.length];
+  const tours = live.active.filter((i) => i.stages);
+  live.stages.forEach((s) => {
+    const c = COLORS[tours.indexOf(s.item) % COLORS.length];
     L.polyline(trainingLine(s).pts, { color: c, weight: 4, opacity: 0.9 })
       .bindPopup(h('div', null, h('strong', null, label(s)), h('br'), `${fmtDate(s.date, 'day')}, ${km(s.km)}`, h('br'), h('a', { href: stageHref(s) }, 'Open etappe'))).addTo(all);
   });
-  map.fitBounds(all.getBounds(), { padding: [16, 16] });
+  if (live.stages.length) map.fitBounds(all.getBounds(), { padding: [16, 16] }); else map.setView([51.5, 6], 7);
 }
 
 function viewPlan(root, plan, rerender) {
-  const data = calendarData(plan);
+  const ch = getChanges(), live = resolve(plan, ch), a = assess(plan, live), data = calendarData(plan, live);
+  const tours = live.active.filter((i) => i.stages);
   const total = sum(data.weeks.map((w) => w.km));
-  const busy = data.weeks.reduce((a, w) => (w.km > a.km ? w : a));
-  const first = plan.cal[0][0], months = [];
+  const busy = data.weeks.reduce((x, w) => (w.km > x.km ? w : x));
+  const first = plan.items[0].start, months = [];
   for (let m = 0; m < 7; m++) months.push(`${first.slice(0, 5)}${String(m + 1).padStart(2, '0')}`);
   const mapEl = h('div', { class: 'map big' });
   const key = (cls, label) => h('span', null, h('i', { class: cls }), label);
@@ -157,30 +166,37 @@ function viewPlan(root, plan, rerender) {
       ['Totaal', `${num(total)} km`, `${dayNo(data.weeks[0].from)} ${MONTHS[mon(data.weeks[0].from)]} t/m ${dayNo(data.weeks[data.weeks.length - 1].to)} ${MONTHS[mon(data.weeks[data.weeks.length - 1].to)]}`],
       ['Gemiddeld', `${Math.round(total / data.weeks.length)} km`, `per week, ${data.weeks.length} weken`],
       ['Drukste week', `${busy.km} km`, period(busy.from, busy.to)],
-      ['Vrije werkdagen', String(plan.freeDays), plan.freeNote],
-      ['Etappes', String(plan.stages.length), 'met kaart en GPX'],
+      ['Vrije werkdagen', String(a.workDays), plan.freeNote],
+      ['Etappes', String(live.stages.length), 'met kaart en GPX'],
     ]),
     h('div', { class: 'cta' },
-      h('button', { class: 'btn primary', onclick: () => shareLink(plan.title) }, 'Deel dit plan'),
+      h('a', { class: 'btn primary', href: '#/training/wijzig' }, 'Het loopt anders'),
+      h('button', { class: 'btn', onclick: () => shareLink(plan.title) }, 'Deel dit plan'),
       h('button', { class: 'btn', onclick: () => root.querySelector('#kalender').scrollIntoView({ behavior: 'smooth' }) }, 'Kalender'),
       h('button', { class: 'btn', onclick: () => root.querySelector('#tochten').scrollIntoView({ behavior: 'smooth' }) }, 'Tochten')),
+    live.open.length ? h('p', { class: 'warn-t' }, `${live.open.length === 1 ? 'Eén wandeling heeft' : `${live.open.length} wandelingen hebben`} een oplossing nodig. `, h('a', { href: '#/training/wijzig' }, 'Kies de beste oplossing')) : null,
+    hasChanges(ch) && !live.open.length ? h('p', { class: 'checked' }, 'Dit plan bevat eigen wijzigingen. ', h('a', { href: '#/training/wijzig' }, 'Bekijk of herstel ze')) : null,
+    h('section', null, h('h2', null, 'Lig je op koers?'), goalCards(a), a.warnings.map((x) => h('p', { class: 'warn-t' }, x))),
     mapEl,
     h('section', { id: 'kalender' }, h('h2', null, plan.calTitle),
       h('p', { class: 'muted' }, plan.calNote),
       h('div', { class: 'tc-key' }, plan.legend.map(([cls, text]) => key(cls, text)), h('span', null, h('b', { class: 'feast' }, '6'), 'Feestdag')),
-      h('div', { class: 'tc-months' }, months.map((m) => monthBlock(plan, data, m)))),
+      h('div', { class: 'tc-months' }, months.map((m) => monthBlock(plan, live, data, m)))),
     h('section', null, h('h2', null, 'Kilometers per week'), h('p', { class: 'muted' }, plan.weekNote), weekChart(data.weeks)),
+    h('section', null, h('h2', null, 'Zo ziet een week eruit'), h('div', { class: 'two' },
+      h('ul', { class: 'tc-list' }, plan.week.map(([d, x]) => h('li', null, h('time', null, d), h('div', null, x)))),
+      h('div', null, plan.weekDev.map(([k, x]) => h('p', null, h('strong', null, `${k}. `), x)))), h('p', { class: 'checked' }, plan.weekRule)),
     h('section', { id: 'tochten' }, h('h2', null, 'Tochten en etappes'),
       h('p', { class: 'muted' }, 'Open een etappe voor de kaart, het hoogteprofiel, de beschrijving, de slaapplek en de reis.'),
-      h('div', { class: 'tours' }, plan.tours.map(tourCard))),
-    h('section', null, h('h2', null, 'Slaapplekken'), h('p', { class: 'muted' }, plan.stayNote), nightTable(plan)),
+      h('div', { class: 'tours' }, tours.map(tourCard))),
+    h('section', null, h('h2', null, 'Slaapplekken'), h('p', { class: 'muted' }, plan.stayNote), nightTable(live)),
     h('p', { class: 'muted small' }, plan.foot),
     h('p', null, h('button', { class: 'btn small ghost', onclick: () => { forgetTraining(); location.hash = '#/training'; rerender(); } }, 'Verwijder toegang op dit apparaat')));
-  requestAnimationFrame(() => overviewMap(mapEl, plan));
+  requestAnimationFrame(() => overviewMap(mapEl, live));
 }
 
-function nightTable(plan) {
-  const nights = plan.tours.flatMap((t) => [...(t.nights || []).map((n) => ({ ...n, tour: t })), ...t.stages.filter((s) => s.stay).map((s) => ({ date: s.date, place: s.to, stay: s.stay, st: s }))])
+function nightTable(live) {
+  const nights = live.active.filter((i) => i.stages).flatMap((it) => [...(it.tourRef.nights || []).map((n) => ({ ...n, date: it.start })), ...it.stages.filter((s) => s.stay).map((s) => ({ date: s.date, place: s.to, stay: s.stay, st: s }))])
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   return h('ul', { class: 'tc-list wide' }, nights.map((n) => h('li', null, h('time', null, fmtDate(n.date, 'short')),
     h('div', null, h('strong', null, n.st ? h('a', { href: stageHref(n.st) }, n.place) : n.place), h('small', null, n.stay[0].note || '')),
@@ -204,24 +220,27 @@ function stayBox(s, st) {
       extLink(open ? 'Zoek op Booking.com' : 'Booking.com', bookingName(open ? 'hotel' : s.n, st.to, st.date, addDays(st.date, 1), s.adults || 1), 'btn small')));
 }
 
-function viewTrainingStage(root, plan, st) {
-  const t = st.tour, i = plan.stages.indexOf(st), prev = plan.stages[i - 1], next = plan.stages[i + 1];
-  const ti = t.stages.indexOf(st), tm = time(st);
+function viewTrainingStage(root, plan, live, st) {
+  const t = st.tour, it = st.item, i = live.stages.indexOf(st), prev = live.stages[i - 1], next = live.stages[i + 1];
+  const ti = it.stages.indexOf(st), tm = time(st);
   const mapEl = h('div', { class: 'map' }), profEl = h('div', { class: 'profile-slot' });
-  const before = !ti && (t.nights || []).length ? t.nights : [];
+  const before = ti ? [] : (t.nights || []).map((n) => ({ ...n, date: it.start }));
   const travel = [['Heen', st.out], ['Terug', st.back], [/^Met de auto/.test(st.short || '') ? 'Met de auto' : 'Inkorten', st.short]].filter((x) => x[1]);
 
   root.append(
-    h('nav', { class: 'crumbs' }, h('a', { href: '#/training' }, plan.title), ' / ', t.name),
+    h('nav', { class: 'crumbs' }, h('a', { href: '#/training' }, plan.title), ' / ', it.title),
     h('header', { class: 'page-head' },
-      h('p', { class: 'eyebrow' }, `${fmtDate(st.date, 'day')} · ${st.trail}${t.stages.length > 1 ? ` · dag ${ti + 1} van ${t.stages.length}` : ''}`),
+      h('p', { class: 'eyebrow' }, `${fmtDate(st.date, 'day')} · ${st.trail}${it.stages.length > 1 ? ` · dag ${ti + 1} van ${it.stages.length}` : ''}`),
       st.name ? h('h1', null, st.name) : h('h1', null, st.from, h('span', { class: 'arrow' }, ' → '), st.to),
       h('p', { class: 'lead' }, st.text)),
+    st.walked < st.km ? h('p', { class: 'warn-t' }, `Je loopt vandaag ${km(st.walked)}. ${it.variant.note || ''}`) : null,
+    it.moved ? h('p', { class: 'warn-t' }, 'Verplaatst. Controleer de reistijden en vraag de slaapplek aan voor de nieuwe datum.') : null,
     statGrid([['Afstand', km(st.km)], ['Stijgen', meters(st.up)], ['Dalen', meters(st.down)], ['Hoogste punt', meters(Math.max(...st.ele))],
       ['Tijd met pauzes', hours(tm.total), `${hours(tm.walk)} lopen`]]),
     h('div', { class: 'cta' },
       h('button', { class: 'btn primary', onclick: () => shareText(gpxOf(st), gpxName(st), gpxTitle(st)) }, 'Stuur naar Garmin'),
-      h('button', { class: 'btn', onclick: () => { download(gpxName(st), gpxOf(st), 'application/gpx+xml'); toast('GPX gedownload'); } }, 'Download GPX')),
+      h('button', { class: 'btn', onclick: () => { download(gpxName(st), gpxOf(st), 'application/gpx+xml'); toast('GPX gedownload'); } }, 'Download GPX'),
+      h('a', { class: 'btn', href: editHref(it) }, 'Wijzig')),
     garminHelp(),
     mapEl, profEl,
     st.via && st.via.length ? h('section', null, h('h2', null, 'Onderweg'), h('p', { class: 'muted' }, 'Kilometer waarop je in of langs deze plaats loopt.'),
@@ -252,7 +271,7 @@ function viewTrainingStage(root, plan, st) {
   }), h('p', { class: 'muted small' }, 'Hoogte in meters, afstand in kilometers. Beweeg over het profiel om de plek op de kaart te zien.'));
 }
 
-export async function viewTraining(root, arg, extra, rerender) {
+export async function viewTraining(root, arg, extra, code, rerender) {
   const fromLink = arg === 'sleutel';
   const key = fromLink ? extra : trainingKey();
   if (!key) { keyForm(root, fromLink); return; }
@@ -264,7 +283,24 @@ export async function viewTraining(root, arg, extra, rerender) {
     return;
   }
   // haal de sleutel uit de adresbalk zodra dit apparaat hem heeft bewaard
-  if (fromLink) history.replaceState(null, '', '#/training');
-  const st = !fromLink && arg ? plan.stages.find((s) => s.id === arg) : null;
-  if (st) viewTrainingStage(root, plan, st); else viewPlan(root, plan, rerender);
+  if (fromLink) {
+    history.replaceState(null, '', '#/training');
+    const next = code ? changesFromLink(code) : null, now = getChanges();
+    if (next && JSON.stringify(next) !== JSON.stringify(now)) {
+      if (hasChanges(now)) { chooseVersion(root, next, rerender); return; }
+      setChanges(next); toast('Plan met wijzigingen overgenomen');
+    }
+  }
+  if (!fromLink && arg === 'wijzig') { viewChange(root, plan, extra, rerender); return; }
+  const live = resolve(plan, getChanges()), st = !fromLink && arg ? live.stages.find((s) => s.id === arg) : null;
+  if (st) viewTrainingStage(root, plan, live, st); else viewPlan(root, plan, rerender);
+}
+
+function chooseVersion(root, next, rerender) {
+  root.append(h('header', { class: 'page-head' }, h('h1', null, 'Welk plan wil je zien?'),
+    h('p', { class: 'lead' }, 'Deze link bevat andere wijzigingen dan het plan op dit apparaat.')),
+  h('div', { class: 'cta' },
+    h('button', { class: 'btn primary', onclick: () => { setChanges(next); toast('Plan uit de link overgenomen'); rerender(); } }, 'Neem het plan uit de link over'),
+    h('button', { class: 'btn', onclick: rerender }, 'Houd mijn eigen plan')),
+  h('p', { class: 'muted small' }, 'Neem je het over, dan haal je je eigen plan terug met de knop Stap terug.'));
 }

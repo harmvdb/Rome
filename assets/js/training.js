@@ -2,18 +2,49 @@
 // De sleutel staat achter het hekje in de link. Dat deel gaat nooit naar een server.
 
 import { decode } from './data.js';
+import { cleanChanges, emptyChanges, hasChanges } from './training-plan.js';
 
-const KEY = 'trier-rome.training';
+const KEY = 'trier-rome.training', EDITS = 'trier-rome.training.wijzigingen';
 let plan = null, planKey = '';
 
 export function trainingKey() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return planKey; } }
-export function forgetTraining() { plan = null; planKey = ''; try { localStorage.removeItem(KEY); } catch (e) { /* geen opslag */ } }
-export const trainingLink = () => `${location.origin}${location.pathname}#/training/sleutel/${planKey}`;
+export function forgetTraining() { plan = null; planKey = ''; edits = null; try { localStorage.removeItem(KEY); localStorage.removeItem(EDITS); } catch (e) { /* geen opslag */ } }
+// De link bevat ook je wijzigingen, zodat een ander hetzelfde plan ziet.
+export function trainingLink() {
+  const c = getChanges(), url = `${location.origin}${location.pathname}#/training/sleutel/${planKey}`;
+  if (!hasChanges(c) && !Object.keys(c.booked).length) return url;
+  const bin = Array.from(new TextEncoder().encode(JSON.stringify(c)), (b) => String.fromCharCode(b)).join('');
+  return `${url}/${btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+}
+
+// ---------- wijzigingen op dit apparaat ----------
+
+let edits = null;
+function loadEdits() {
+  if (edits) return edits;
+  let raw = {};
+  try { raw = JSON.parse(localStorage.getItem(EDITS) || '{}'); } catch (e) { /* begin leeg */ }
+  edits = { now: cleanChanges(plan, raw.now), past: Array.isArray(raw.past) ? raw.past.slice(-20) : [] };
+  return edits;
+}
+export const getChanges = () => loadEdits().now;
+export const canUndo = () => loadEdits().past.length > 0;
+function store() { try { localStorage.setItem(EDITS, JSON.stringify(edits)); } catch (e) { /* alleen voor deze sessie */ } }
+export function setChanges(next) {
+  loadEdits().past.push(edits.now);
+  edits.past = edits.past.slice(-20); edits.now = cleanChanges(plan, next); store();
+}
+export function undoChange() {
+  if (loadEdits().past.length) { edits.now = cleanChanges(plan, edits.past.pop()); store(); }
+}
+export function changesFromLink(code) {
+  try { return cleanChanges(plan, JSON.parse(new TextDecoder().decode(bytes(code)))); } catch (e) { return emptyChanges(); }
+}
 
 const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 // Accepteert de losse sleutel en de hele link.
-export const readKey = (text) => ((String(text || '').trim().match(/([\w-]{22})$/) || [])[1] || '');
+export const readKey = (text) => ((String(text || '').trim().match(/(?:^|\/sleutel\/)([\w-]{22})(?:\/[\w-]*)?$/) || [])[1] || '');
 
 export async function openTraining(key) {
   if (plan && key === planKey) return plan;
@@ -27,8 +58,7 @@ export async function openTraining(key) {
   plan = JSON.parse(new TextDecoder().decode(text));
   planKey = raw;
   try { localStorage.setItem(KEY, raw); } catch (e) { /* alleen voor deze sessie */ }
-  let n = 0;
-  plan.stages = plan.tours.flatMap((t) => t.stages.map((s) => Object.assign(s, { tour: t, n: ++n })));
+  for (const t of plan.tours) for (const s of t.stages) s.tour = t;
   return plan;
 }
 

@@ -14,7 +14,7 @@ let token = 0;
 async function render(keepScroll) {
   const my = ++token;
   const y = window.scrollY;
-  const [, name, arg, extra] = (location.hash || '#/').split('/');
+  const [, name, arg, extra, code] = (location.hash || '#/').split('/');
   const root = h('div', { class: 'view' });
   // append negeert lege waarden, zodat schermen voorwaardelijke onderdelen kunnen meegeven
   root.append = (...kids) => Element.prototype.append.call(root, ...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
@@ -28,7 +28,7 @@ async function render(keepScroll) {
     else if (name === 'reizen') { tab = 'reizen'; viewTrips(root, rerender); }
     else if (name === 'import') { tab = 'reizen'; viewImport(root, arg); }
     else if (name === 'reis') { tab = 'reizen'; viewTrip(root, arg, rerender); }
-    else if (name === 'training') { tab = 'training'; await viewTraining(root, arg, extra, rerender); }
+    else if (name === 'training') { tab = 'training'; await viewTraining(root, arg, extra, code, rerender); }
     else if (name === 'wanneer') { tab = 'wanneer'; await viewWhen(root, rerender); }
     else if (name === 'instellingen') { tab = 'instellingen'; viewSettings(root, rerender); }
     else { viewRoute(root, rerender); }

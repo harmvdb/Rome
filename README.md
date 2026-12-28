@@ -12,7 +12,7 @@ Planner voor een voettocht van Trier naar Rome over langeafstandspaden: de Saar-
 - **Garmin**: per etappe een GPX die je via het deelmenu naar Garmin Connect stuurt of downloadt.
 - **Wanneer**: seizoenskalender per sectie en een voorstel voor een meerjarenplan.
 - **Dagduur en tempo**: stel in hoeveel uur je per dag onderweg wilt zijn. De app deelt de route zelf in etappes in. Het tempo leid je af uit echte wandelingen via een Garmin-CSV, GPX-bestanden of de tijd die je bij een gelopen etappe invult.
-- **Training**: een privéplan met kalender, tochten, GPX, slaapplekken en reizen. Dit onderdeel opent alleen met een link waar de sleutel in zit.
+- **Training**: een privéplan met kalender, tochten, GPX, slaapplekken en reizen. Dit onderdeel opent alleen met een link waar de sleutel in zit. Loopt het anders, dan geef je de periode op. De app vergelijkt verplaatsen, inkorten, vervangen en overslaan en laat zien wat dat met je doelen doet.
 
 Alle keuzes en plannen staan in de browser (localStorage). Onder Instellingen maak je een reservekopie.
 
@@ -61,6 +61,8 @@ De repository is openbaar. Het trainingsplan staat er daarom alleen versleuteld 
 node scripts/training.mjs open <sleutel> > plan.json
 node scripts/training.mjs dicht plan.json <sleutel>
 ```
+
+De rekenkern staat in `assets/js/training-plan.js`. Test hem met `node scripts/test_training.mjs`.
 
 Zet `plan.json` en de sleutel nooit in de repository. Met `node scripts/training.mjs sleutel` maak je een nieuwe sleutel. Oude links werken dan niet meer voor de nieuwe versie.
 
